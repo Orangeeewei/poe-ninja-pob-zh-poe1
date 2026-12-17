@@ -9,6 +9,7 @@
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const repo = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -21,15 +22,17 @@ const LUAJIT = process.env.POE_LUAJIT
 const DUMPER = join(repo, 'tools', 'dump-tree.lua');
 const OUT_DIR = join(repo, 'gamedata');
 
+// PoeCharm2 的資料夾名帶日期(PoeCharm2-20251103),換版就改名 → 掃桌面取名字排最後(最新)的那個;環境變數優先
+const CHARM = (() => {
+  const desk = join(homedir(), 'Desktop');
+  try { return join(desk, readdirSync(desk).filter((d) => /^PoeCharm2/i.test(d)).sort().pop() || 'PoeCharm2'); } catch { return join(desk, 'PoeCharm2'); }
+})();
 const POB = {
-  poe1: process.env.POB_DIR
-    || 'C:\\Users\\User\\Desktop\\PoeCharm2-20251103\\Path of Building Community',
-  poe2: process.env.POB2_DIR
-    || 'C:\\Users\\User\\Desktop\\PoeCharm2-20251103\\Path of Building Community (PoE2)',
+  poe1: process.env.POB_DIR || join(CHARM, 'Path of Building Community'),
+  poe2: process.env.POB2_DIR || join(CHARM, 'Path of Building Community (PoE2)'),
 };
 // PoE2 中文字典(PoeCharm2 的 zh-rTW 資料夾);沒有就跳過中文
-const ZH_DIR = process.env.POE2_ZH_DIR
-  || 'C:\\Users\\User\\Desktop\\PoeCharm2-20251103\\Data\\Translate\\zh-rTW';
+const ZH_DIR = process.env.POE2_ZH_DIR || join(CHARM, 'Data', 'Translate', 'zh-rTW');
 
 if (!existsSync(LUAJIT)) { console.error(`找不到 luajit:${LUAJIT}(設 POE_LUAJIT)`); process.exit(1); }
 if (!existsSync(OUT_DIR)) mkdirSync(OUT_DIR, { recursive: true });
